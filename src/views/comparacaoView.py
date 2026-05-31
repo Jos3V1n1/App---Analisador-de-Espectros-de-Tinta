@@ -326,13 +326,33 @@ class ComparacaoView(ctk.CTkFrame):
             ctk.CTkLabel(self.frame_ranking_centro, text="❌ Nenhuma correlação estatística pôde ser calculada para esta amostra.\nVerifique se o banco possui registros com o mesmo tamanho de canais.", text_color="crimson", font=("Arial", 12, "bold")).pack(expand=True)
 
     def atualizar_status_arquivo_carregado(self, nome_arquivo):
-        """Método chamado externamente (ou internamente) para sinalizar a prontidão da amostra."""
-        for w in self.frame_ranking_centro.winfo_children(): 
-            w.destroy()
-        
-        ctk.CTkLabel(
-            self.frame_ranking_centro, 
-            text=f"📁 Amostra Pronta para Análise!\n\nOrigem: {nome_arquivo}\n\nO vetor de contagens está pronto na memória.\nClique em 'Executar Comparação' para processar contra o banco.", 
-            font=("Arial", 13, "bold"), 
-            text_color="#ffffff"
-        ).pack(expand=True)
+            """Método chamado externamente para sinalizar a prontidão da amostra."""
+            for w in self.frame_ranking_centro.winfo_children(): 
+                w.destroy()
+                
+            # 🌟 SE FOR ARQUIVO LOCAL (NÃO VEM DO BANCO), LIMPA OS LOGS INFERIORES
+            if not nome_arquivo.startswith("[Banco]"):
+                self.limpar_diagnosticos_para_arquivo_local()
+            
+            ctk.CTkLabel(
+                self.frame_ranking_centro, 
+                text=f"📁 Amostra Pronta para Análise!\n\nOrigem: {nome_arquivo}\n\nO vetor de contagens está pronto na memória.\nClique em 'Executar Comparação' para processar contra o banco.", 
+                font=("Arial", 13, "bold"), 
+                text_color="#ffffff"
+            ).pack(expand=True)
+
+    # 🌟 NOVO MÉTODO ADICIONADO NO FINAL DO ARQUIVO
+    def limpar_diagnosticos_para_arquivo_local(self):
+        """Limpa completamente os logs inferiores de diagnóstico analítico 
+        quando um arquivo local (.mca) do usuário é aberto no app."""
+        if hasattr(self, "container_linhas"):
+            for widget in self.container_linhas.winfo_children():
+                widget.destroy()
+            
+            # Adiciona uma mensagem neutra e limpa de espera
+            ctk.CTkLabel(
+                self.container_linhas, 
+                text="Sistema limpo. Aguardando a execução de uma nova comparação...", 
+                font=("Arial", 11, "italic"), 
+                text_color="#888888"
+            ).pack(anchor="w", padx=15, pady=5)
