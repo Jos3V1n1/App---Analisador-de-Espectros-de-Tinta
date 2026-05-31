@@ -124,7 +124,19 @@ class ComparacaoView(ctk.CTkFrame):
                 else:
                     vetor_counts = np.array(espectro_dados, dtype=float)
 
-                # 2. CAPTURA DOS FILTROS DA TINTA (Padrão inteligente)
+                counts_filtrados = vetor_counts.copy()
+
+                # 2. RESTAURAÇÃO MATEMÁTICA PURA DO EIXO Y (DESNORMALIZAÇÃO COMPLETA)
+                pico_banco = np.max(counts_filtrados)
+                if pico_banco <= 1.0 and pico_banco > 0:
+                    # Encontra o menor valor maior que zero (que representava 1 contagem no arquivo original)
+                    valores_positivos = counts_filtrados[counts_filtrados > 0]
+                    if len(valores_positivos) > 0:
+                        menor_degrau = np.min(valores_positivos)
+                        # Redividir pelo menor degrau reconverte os decimais (ex: 0.17) em contagens reais (ex: 40000)
+                        counts_filtrados = np.round(counts_filtrados / menor_degrau)
+
+                # 3. CAPTURA DOS FILTROS DA TINTA (Padrão inteligente)
                 canal_corte = tinta_alvo.get("canal_corte", 0)
                 thresh_banco = tinta_alvo.get("threshold_utilizado", 0.02)
                 
@@ -137,29 +149,27 @@ class ComparacaoView(ctk.CTkFrame):
                 else:
                     thresh_pct = 0.0
 
-                # 3. CAPTURA INTELIGENTE DA CALIBRAÇÃO (Usa a do ficheiro aberto como referência)
+                # 4. CAPTURA INTELIGENTE DA CALIBRAÇÃO (Usa a do ficheiro aberto como referência)
                 coef_a, coef_b, coef_c = 1.0, 0.0, 0.0
                 
                 # Tenta puxar os coeficientes ativos que vieram do ficheiro .mca na MainView
                 if hasattr(main_view, "graficos_vm") and main_view.graficos_vm.dados_espectro_atual:
                     dados_ativos = main_view.graficos_vm.dados_espectro_atual
-                    coef_a = float(dados_ativos.get("a", 1.0))
-                    coef_b = float(dados_ativos.get("b", 0.0))
-                    coef_c = float(dados_ativos.get("c", 0.0))
+                    if isinstance(dados_ativos, dict):
+                        coef_a = float(dados_ativos.get("a", 1.0))
+                        coef_b = float(dados_ativos.get("b", 0.0))
+                        coef_c = float(dados_ativos.get("c", 0.0))
                 
                 # Se os coeficientes continuarem padrão (1, 0, 0), tenta procurar pontos de calibração brutos
-                elif hasattr(main_view, "graficos_vm") and main_view.graficos_vm.dados_espectro_atual:
-                    calib_pontos = main_view.graficos_vm.dados_espectro_atual.get("calibration", [])
-                    if len(calib_pontos) >= 2:
-                        ch_elements = [p[0] for p in calib_pontos]
-                        en_elements = [p[1] for p in calib_pontos]
-                        m, b = np.polyfit(ch_elements, en_elements, 1)
-                        coef_a, coef_b = m, b
-
-                # 4. APLICAÇÃO DO FILTRO DE CORTE DE CANAIS
-                counts_filtrados = vetor_counts.copy()
-                if canal_corte > 0 and canal_corte < len(counts_filtrados):
-                    counts_filtrados[:canal_corte] = 0
+                if coef_a == 1.0 and coef_b == 0.0 and coef_c == 0.0:
+                    if hasattr(main_view, "graficos_vm") and main_view.graficos_vm.dados_espectro_atual:
+                        if isinstance(main_view.graficos_vm.dados_espectro_atual, dict):
+                            calib_pontos = main_view.graficos_vm.dados_espectro_atual.get("calibration", [])
+                            if len(calib_pontos) >= 2:
+                                ch_elements = [p[0] for p in calib_pontos]
+                                en_elements = [p[1] for p in calib_pontos]
+                                m, b = np.polyfit(ch_elements, en_elements, 1)
+                                coef_a, coef_b = m, b
 
                 # 5. MATEMÁTICA DO EIXO X (Conversão de canais para keV)
                 eixo_canais_puros = np.arange(len(counts_filtrados))
@@ -168,11 +178,11 @@ class ComparacaoView(ctk.CTkFrame):
                 else:
                     vetor_energia_kev = (eixo_canais_puros * coef_a) + coef_b
 
-                # 6. MONTA O DICIONÁRIO COMPATIVEL COM O MODELO GRÁFICO
+                # 6. MONTA O DICIONÁRIO COMPATÍVEL COM O MODELO GRÁFICO
                 dados_grafico = {ch: val for ch, val in tinta_alvo.items() if ch != 'counts'}
                 dados_grafico.update({
                     "counts": counts_filtrados,
-                    "channels": counts_filtrados,
+                    "channels": counts_filtrados,      # Eixo Y restaurado para a escala real original do arquivo
                     "canais": vetor_energia_kev,       # Injeta o eixo X convertido para keV
                     "calibrado": True,                 # Força True para ativar a label "Energia (keV)"
                     "nome": nome_selecionado,
@@ -183,9 +193,11 @@ class ComparacaoView(ctk.CTkFrame):
                     "c": coef_c
                 })
 
-                # Sincroniza o estado da ViewModel
+                # Sincroniza o estado das ViewModels
                 self.vm.dados_espectro_atual = dados_grafico
                 self.vm.caminho_mca = f"{nome_selecionado}"
+                if hasattr(main_view, "graficos_vm"):
+                    main_view.graficos_vm.dados_espectro_atual = dados_grafico
                 
                 self.atualizar_status_arquivo_carregado(f"[Banco] {nome_selecionado}")
                 
@@ -203,7 +215,8 @@ class ComparacaoView(ctk.CTkFrame):
                     main_view.plotar_no_app(dados_grafico, titulo_grafico=f"Espectro Alvo do Banco: {nome_selecionado}")
 
     def ao_clicar_comparar(self):
-        """Busca no banco e executa o algoritmo de cosseno com os filtros reais vindos da aba FiltrosView."""
+        """Busca no banco e executa o algoritmo de cosseno com os filtros reais vindos da aba FiltrosView,
+        evitando comparar o arquivo carregado do banco contra ele mesmo."""
         main_view = self.winfo_toplevel()
         
         for w in self.frame_ranking_centro.winfo_children(): w.destroy()
@@ -213,12 +226,21 @@ class ComparacaoView(ctk.CTkFrame):
             ctk.CTkLabel(self.frame_ranking_centro, text="⚠️ Selecione uma assinatura do banco ou abra um arquivo externo antes de tentar comparar!", text_color="orange", font=("Arial", 13, "bold")).pack(expand=True)
             return
 
+        # Captura o identificador ou nome da amostra atual na tela
+        amostra_ativa = getattr(self.vm, "caminho_mca", "")
+
         dados_reais_banco = []
         if hasattr(main_view, "database_vm"):
             tintas_do_banco = main_view.database_vm.buscar_todas_tintas()
             try:
                 for tinta in tintas_do_banco:
                     nome_tinta = tinta.get("nome")
+                    
+                    # 🌟 FILTRO ANTI-AUTODUPURAÇÃO: 
+                    # Se o nome do registro do banco coincidir exatamente com a amostra que está aberta, pula!
+                    if nome_tinta == amostra_ativa:
+                        continue
+                        
                     dados_espectro = tinta.get("counts")
                     
                     if isinstance(dados_espectro, str):
@@ -231,7 +253,11 @@ class ComparacaoView(ctk.CTkFrame):
                 print(f"Erro no mapeamento do banco: {e}")
 
         if not dados_reais_banco:
-            ctk.CTkLabel(self.frame_ranking_centro, text="📭 Banco de dados vazio. Cadastre espectros antes de comparar.", text_color="yellow", font=("Arial", 13)).pack(expand=True)
+            # Se a lista esvaziou porque só havia 1 tinta no banco e ela foi pulada, exibe aviso descritivo
+            aviso_texto = "📭 Não há outras assinaturas para comparar. Cadastre novos espectros no banco."
+            if not tintas_do_banco:
+                aviso_texto = "📭 Banco de dados vazio. Cadastre espectros antes de comparar."
+            ctk.CTkLabel(self.frame_ranking_centro, text=aviso_texto, text_color="yellow", font=("Arial", 13)).pack(expand=True)
             return
 
         # Localiza dinamicamente a aba FiltrosView para capturar os filtros reais ativos
@@ -285,20 +311,16 @@ class ComparacaoView(ctk.CTkFrame):
                 }
                 
             if dados_grafico and hasattr(main_view, "plotar_no_app"):
-                # 🌟 SEÇÃO CORRIGIDA: Identificação inteligente do título do gráfico 🌟
                 caminho = getattr(self.vm, "caminho_mca", "")
                 
                 if not caminho:
                     titulo_final = "Espectro Analisado: Amostra"
                 elif "/" in caminho or "\\" in caminho or caminho.lower().endswith(('.mca', '.spe')):
-                    # Se possui barras de diretório ou extensão de arquivo, é um arquivo local externo
                     nome_limpo_arquivo = os.path.basename(caminho)
                     titulo_final = f"Espectro Comparado de Arquivo: {nome_limpo_arquivo}"
                 else:
-                    # Caso contrário, é o nome cru de uma assinatura carregada direto do Banco
                     titulo_final = f"Espectro Comparado do Banco: {caminho}"
                 
-                # Executa o plot com o título dinâmico corrigido
                 main_view.plotar_no_app(dados_grafico, titulo_grafico=titulo_final)
         else:
             ctk.CTkLabel(self.frame_ranking_centro, text="❌ Nenhuma correlação estatística pôde ser calculada para esta amostra.\nVerifique se o banco possui registros com o mesmo tamanho de canais.", text_color="crimson", font=("Arial", 12, "bold")).pack(expand=True)
