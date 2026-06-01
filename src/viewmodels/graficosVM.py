@@ -27,7 +27,7 @@ class GraficosVM:
             self.caminho_mca = caminho
             dados = parse_mca(caminho)
             
-            # 🌟 CALIBRAÇÃO BASEADA PURAMENTE EM DADOS (SEM FORÇAR NOMES)
+            #CALIBRAÇÃO BASEADA PURAMENTE EM DADOS (SEM FORÇAR NOMES)
             if dados and isinstance(dados, dict):
                 pontos_calib = dados.get("calibration", [])
                 channels = dados.get("channels", [])

@@ -96,7 +96,7 @@ def gerar_figura_espectro(parsed_data, titulo_grafico):
     """Gera e estiliza o gráfico do Matplotlib retornando o objeto Figure."""
     ch = parsed_data.get("channels")
     
-    # 🌟 CORREÇÃO CRUCIAL: Verifica as três formas possíveis de calibração do eixo X
+    #CORREÇÃO CRUCIAL: Verifica as três formas possíveis de calibração do eixo X
     if "canais" in parsed_data and parsed_data.get("calibrado") == True:
         # Se o eixo X já veio pré-calculado em keV (ex: vindo da ComparacaoView)
         eixo_x = parsed_data.get("canais")

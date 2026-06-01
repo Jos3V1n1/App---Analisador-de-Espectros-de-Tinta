@@ -225,7 +225,7 @@ class ComparacaoView(ctk.CTkFrame):
                 for tinta in tintas_do_banco:
                     nome_tinta = tinta.get("nome")
                     
-                    # 🌟 FILTRO ANTI-AUTODUPURAÇÃO: 
+                    #FILTRO ANTI-AUTODUPURAÇÃO: 
                     # Se o nome do registro do banco coincidir exatamente com a amostra que está aberta, pula!
                     if nome_tinta == amostra_ativa:
                         continue
@@ -243,9 +243,9 @@ class ComparacaoView(ctk.CTkFrame):
 
         if not dados_reais_banco:
             # Se a lista esvaziou porque só havia 1 tinta no banco e ela foi pulada, exibe aviso descritivo
-            aviso_texto = "📭 Não há outras assinaturas para comparar. Cadastre novos espectros no banco."
+            aviso_texto = "Não há outras assinaturas para comparar. Cadastre novos espectros no banco."
             if not tintas_do_banco:
-                aviso_texto = "📭 Banco de dados vazio. Cadastre espectros antes de comparar."
+                aviso_texto = "Banco de dados vazio. Cadastre espectros antes de comparar."
             ctk.CTkLabel(self.frame_ranking_centro, text=aviso_texto, text_color="yellow", font=("Arial", 13)).pack(expand=True)
             return
 
@@ -319,7 +319,7 @@ class ComparacaoView(ctk.CTkFrame):
             for w in self.frame_ranking_centro.winfo_children(): 
                 w.destroy()
                 
-            # 🌟 SE FOR ARQUIVO LOCAL (NÃO VEM DO BANCO), LIMPA OS LOGS INFERIORES
+            #SE FOR ARQUIVO LOCAL (NÃO VEM DO BANCO), LIMPA OS LOGS INFERIORES
             if not nome_arquivo.startswith("[Banco]"):
                 self.limpar_diagnosticos_para_arquivo_local()
             
@@ -330,7 +330,7 @@ class ComparacaoView(ctk.CTkFrame):
                 text_color="#ffffff"
             ).pack(expand=True)
 
-    # 🌟 NOVO MÉTODO ADICIONADO NO FINAL DO ARQUIVO
+    #NOVO MÉTODO ADICIONADO NO FINAL DO ARQUIVO
     def limpar_diagnosticos_para_arquivo_local(self):
         """Limpa completamente os logs inferiores de diagnóstico analítico 
         quando um arquivo local (.mca) do usuário é aberto no app."""

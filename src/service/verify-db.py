@@ -14,7 +14,7 @@ def consultar_tintas_cadastradas():
         conn = sqlite3.connect(DB_NAME)
         cursor = conn.cursor()
         
-        # 🌟 MODIFICADO: Agora trazemos as novas colunas na consulta SQL
+        #MODIFICADO: Agora trazemos as novas colunas na consulta SQL
         cursor.execute("""
             SELECT id, nome, live_time, data_aquisicao, espectro_normalizado, 
                    arquivo_origem, canal_corte, threshold_utilizado 
@@ -35,7 +35,7 @@ def consultar_tintas_cadastradas():
             live_time = linha[2]
             data_aquisicao = linha[3]
             espectro_str = linha[4]
-            # 🌟 NOVAS VARIÁVEIS CAPTURADAS:
+            #NOVAS VARIÁVEIS CAPTURADAS:
             arquivo_origem = linha[5]
             canal_corte = linha[6]
             threshold_utilizado = linha[7]

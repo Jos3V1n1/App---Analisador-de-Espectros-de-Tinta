@@ -5,7 +5,7 @@ DB_NAME = "banco/banco_tintas.db"
 
 class Tinta:
     """Classe de Modelo que representa uma Tinta no domínio do negócio."""
-    # 🌟 ADICIONADOS: coef_a, coef_b, coef_c ao construtor
+    #ADICIONADOS: coef_a, coef_b, coef_c ao construtor
     def __init__(self, nome, channels, live_time=None, data_aquisicao=None, arquivo_origem=None, 
                  canal_corte=20, threshold_utilizado=0.02, coef_a=1.0, coef_b=0.0, coef_c=0.0, id=None):
         self.id = id
@@ -16,7 +16,7 @@ class Tinta:
         self.arquivo_origem = arquivo_origem
         self.canal_corte = canal_corte
         self.threshold_utilizado = threshold_utilizado
-        # 🌟 NOVOS ATRIBUTOS DE CALIBRAÇÃO
+        #NOVOS ATRIBUTOS DE CALIBRAÇÃO
         self.coef_a = coef_a
         self.coef_b = coef_b
         self.coef_c = coef_c
@@ -34,7 +34,7 @@ def inicializar_banco():
     """Cria a tabela se não existir com as novas colunas de calibração."""
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
-    # 🌟 UPDATE: Adicionadas colunas coef_a, coef_b, coef_c na criação da tabela
+    #UPDATE: Adicionadas colunas coef_a, coef_b, coef_c na criação da tabela
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS tintas (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -67,7 +67,7 @@ def salvar_tinta_no_banco(tinta: Tinta):
     try:
         conn = sqlite3.connect(DB_NAME)
         cursor = conn.cursor()
-        # 🌟 UPDATE: Injeção das colunas coef_a, coef_b, coef_c no INSERT
+        #UPDATE: Injeção das colunas coef_a, coef_b, coef_c no INSERT
         cursor.execute("""
             INSERT INTO tintas (nome, espectro_normalizado, live_time, data_aquisicao, 
                                arquivo_origem, canal_corte, threshold_utilizado, coef_a, coef_b, coef_c)
@@ -99,7 +99,7 @@ def buscar_todas_tintas_do_banco():
         conn = sqlite3.connect(DB_NAME)
         cursor = conn.cursor()
         
-        # 🌟 MODIFICADO: Adicionados coef_a, coef_b, coef_c no SELECT
+        #MODIFICADO: Adicionados coef_a, coef_b, coef_c no SELECT
         cursor.execute("""
             SELECT id, nome, espectro_normalizado, arquivo_origem, 
                    canal_corte, threshold_utilizado, coef_a, coef_b, coef_c 
@@ -108,7 +108,7 @@ def buscar_todas_tintas_do_banco():
         rows = cursor.fetchall()
         
         for row in rows:
-            # 🌟 MODIFICADO: Repassa os coeficientes nativos do banco para o dicionário
+            #MODIFICADO: Repassa os coeficientes nativos do banco para o dicionário
             tintas.append({
                 "id": row[0],
                 "nome": row[1],
