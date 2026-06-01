@@ -40,7 +40,7 @@ class MainView(ctk.CTk):
         barra_menu.add_cascade(label="Arquivo", menu=menu_arquivo)
                 
         menu_opcoes = tk.Menu(barra_menu, tearoff=0)
-        # 🌟 MODIFICADO: Modos separados bem definidos para cada opção
+        #MODIFICADO: Modos separados bem definidos para cada opção
         menu_opcoes.add_command(label="Inserir Gráficos", command=lambda: self.alternar_tela("inserir"))
         menu_opcoes.add_command(label="Comparar Gráficos", command=lambda: self.alternar_tela("comparacao"))
         menu_opcoes.add_command(label="Gerenciar Banco de Dados", command=lambda: self.alternar_tela("gerenciar"))
@@ -68,7 +68,7 @@ class MainView(ctk.CTk):
             
             self.subtela_comparacao.atualizar_status_arquivo_carregado(nome_arquivo)
 
-            # 🌟 NOVO: FORÇA O RESET DOS FILTROS PARA OS VALORES PADRÕES DO SISTEMA
+            #NOVO: FORÇA O RESET DOS FILTROS PARA OS VALORES PADRÕES DO SISTEMA
             padrao_corte = 20
             padrao_thresh = 0.02
 
@@ -116,7 +116,7 @@ class MainView(ctk.CTk):
 
     def alternar_tela(self, modo: str):
         """Gerencia visibilidade dos frames centrais e reconstrói a barra lateral."""
-        # 🌟 AJUSTADO: Agora todas as quatro subtelas são devidamente ocultadas ao alternar
+        #AJUSTADO: Agora todas as quatro subtelas são devidamente ocultadas ao alternar
         self.subtela_banco.pack_forget()
         self.subtela_graficos.pack_forget()
         self.subtela_comparacao.pack_forget()
@@ -171,7 +171,7 @@ class MainView(ctk.CTk):
         # Garante que estamos lidando com um array NumPy desde o início
         channels = np.array(dados_filtrados.get("channels", []))
         
-        # 🌟 NOVO: Preserva ou reconstrói o eixo X (canais ou energia) se já veio calibrado do banco
+        #NOVO: Preserva ou reconstrói o eixo X (canais ou energia) se já veio calibrado do banco
         if "canais" in dados_filtrados:
             # Se a ComparacaoView já calculou o eixo em keV, mantemos ele intacto!
             pass

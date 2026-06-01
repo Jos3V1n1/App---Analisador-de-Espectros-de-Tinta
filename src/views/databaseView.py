@@ -55,7 +55,7 @@ class DatabaseView(ctk.CTkFrame):
         self.lbl_secao = ctk.CTkLabel(self.container_gerenciamento, text="Registros Salvos no Banco de Dados", font=("Arial Black", 14))
         self.lbl_secao.pack(anchor="w", padx=10, pady=(10, 5))
 
-        # 🌟 NOVO: Container da Barra de Busca por Nome (Filtro dinâmico)
+        #NOVO: Container da Barra de Busca por Nome (Filtro dinâmico)
         self.frame_busca = ctk.CTkFrame(self.container_gerenciamento, fg_color="transparent")
         self.frame_busca.pack(fill="x", padx=10, pady=(0, 10))
 
@@ -66,7 +66,7 @@ class DatabaseView(ctk.CTkFrame):
         self.txt_busca = ctk.CTkEntry(self.frame_busca, placeholder_text="Digite o nome da assinatura para filtrar...", font=("Arial", 12))
         self.txt_busca.pack(side="left", fill="x", expand=True)
         
-        # 🌟 EVENTO BIND: Vincula qualquer digitação no teclado (<KeyRelease>) para chamar a função de filtragem na hora
+        #EVENTO BIND: Vincula qualquer digitação no teclado (<KeyRelease>) para chamar a função de filtragem na hora
         self.txt_busca.bind("<KeyRelease>", lambda event: self.atualizar_tabela_dados())
 
         # Container da Tabela
@@ -120,7 +120,7 @@ class DatabaseView(ctk.CTkFrame):
         self.container_insercao.pack_forget() 
         self.container_gerenciamento.pack(fill="both", expand=True) 
         
-        # 🌟 NOVO: Limpa o campo de pesquisa sempre que o usuário alternar para o modo gerenciar
+        #NOVO: Limpa o campo de pesquisa sempre que o usuário alternar para o modo gerenciar
         self.txt_busca.delete(0, 'end')
         
         self.atualizar_tabela_dados()
@@ -138,7 +138,7 @@ class DatabaseView(ctk.CTkFrame):
         for linha in self.tabela.get_children():
             self.tabela.delete(linha)
 
-        # 🌟 MODIFICADO: Em vez de trazer tudo de forma estática, 
+        #MODIFICADO: Em vez de trazer tudo de forma estática, 
         # puxa a string do campo de busca e solicita os dados filtrados à ViewModel
         texto_pesquisa = self.txt_busca.get() if hasattr(self, "txt_busca") else ""
         
@@ -212,7 +212,7 @@ class DatabaseView(ctk.CTkFrame):
                 sucesso = self.vm.excluir_tinta(nome_registro)
                 if sucesso:
                     messagebox.showinfo("Sucesso", f"'{nome_registro}' removido!")
-                    # 🌟 NOVO: Limpa a busca para atualizar com o registro removido de forma coerente
+                    #NOVO: Limpa a busca para atualizar com o registro removido de forma coerente
                     self.txt_busca.delete(0, 'end')
                     self.atualizar_tabela_dados()
                 else:

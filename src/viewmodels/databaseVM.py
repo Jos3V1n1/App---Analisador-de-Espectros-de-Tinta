@@ -31,7 +31,7 @@ class DatabaseVM:
             self.caminho_mca = caminho
             dados = parse_mca(caminho)
             
-            # 🌟 CALIBRAÇÃO BASEADA PURAMENTE EM DADOS (SEM FORÇAR NOMES)
+            #CALIBRAÇÃO BASEADA PURAMENTE EM DADOS (SEM FORÇAR NOMES)
             if dados and isinstance(dados, dict):
                 pontos_calib = dados.get("calibration", [])
                 channels = dados.get("channels", [])
@@ -68,7 +68,6 @@ class DatabaseVM:
             return None
         return self.dados_espectro_atual
 
-# 🌟 ALTERE PARA (com "c"):
     def executar_salvamento(self, nome_tinta: str, canal_corte: int = 20, threshold_pct: float = 0.02):
         """Valida as entradas, busca os coeficientes calculados na origem e salva a Tinta."""
         if self.dados_espectro_atual is None:
@@ -83,7 +82,7 @@ class DatabaseVM:
         live_time = header.get("LIVE_TIME")
         data_aquisicao = header.get("START_TIME")
         
-        # 🌟 CORREÇÃO CRUCIAL: Captura direto do cache da VM (onde o selecionar_mca injetou a física correta)
+        #Captura direto do cache da VM (onde o selecionar_mca injetou a física correta)
         coef_a = float(self.dados_espectro_atual.get("a", 1.0))
         coef_b = float(self.dados_espectro_atual.get("b", 0.0))
         coef_c = float(self.dados_espectro_atual.get("c", 0.0))
