@@ -149,27 +149,16 @@ class ComparacaoView(ctk.CTkFrame):
                 else:
                     thresh_pct = 0.0
 
-                # 4. CAPTURA INTELIGENTE DA CALIBRAÇÃO (Usa a do ficheiro aberto como referência)
-                coef_a, coef_b, coef_c = 1.0, 0.0, 0.0
+                # 4. CAPTURA PURA DA CALIBRAÇÃO (Confiando 100% nos dados salvos nativamente)
+                # Como o banco agora guarda os coeficientes reais, basta lê-los diretamente
+                coef_a = float(tinta_alvo.get("a", 1.0))
+                coef_b = float(tinta_alvo.get("b", 0.0))
+                coef_c = float(tinta_alvo.get("c", 0.0))
                 
-                # Tenta puxar os coeficientes ativos que vieram do ficheiro .mca na MainView
-                if hasattr(main_view, "graficos_vm") and main_view.graficos_vm.dados_espectro_atual:
-                    dados_ativos = main_view.graficos_vm.dados_espectro_atual
-                    if isinstance(dados_ativos, dict):
-                        coef_a = float(dados_ativos.get("a", 1.0))
-                        coef_b = float(dados_ativos.get("b", 0.0))
-                        coef_c = float(dados_ativos.get("c", 0.0))
-                
-                # Se os coeficientes continuarem padrão (1, 0, 0), tenta procurar pontos de calibração brutos
+                # Fallback de segurança apenas se houver algum registo antigo com 1.0 puro no banco
                 if coef_a == 1.0 and coef_b == 0.0 and coef_c == 0.0:
-                    if hasattr(main_view, "graficos_vm") and main_view.graficos_vm.dados_espectro_atual:
-                        if isinstance(main_view.graficos_vm.dados_espectro_atual, dict):
-                            calib_pontos = main_view.graficos_vm.dados_espectro_atual.get("calibration", [])
-                            if len(calib_pontos) >= 2:
-                                ch_elements = [p[0] for p in calib_pontos]
-                                en_elements = [p[1] for p in calib_pontos]
-                                m, b = np.polyfit(ch_elements, en_elements, 1)
-                                coef_a, coef_b = m, b
+                    # Aplica o padrão de 40 keV / 2048 canais (0.01953125)
+                    coef_a = 0.01953125
 
                 # 5. MATEMÁTICA DO EIXO X (Conversão de canais para keV)
                 eixo_canais_puros = np.arange(len(counts_filtrados))
@@ -336,7 +325,7 @@ class ComparacaoView(ctk.CTkFrame):
             
             ctk.CTkLabel(
                 self.frame_ranking_centro, 
-                text=f"📁 Amostra Pronta para Análise!\n\nOrigem: {nome_arquivo}\n\nO vetor de contagens está pronto na memória.\nClique em 'Executar Comparação' para processar contra o banco.", 
+                text=f"Amostra Pronta para Análise!\n\nOrigem: {nome_arquivo}\n\nO vetor de contagens está pronto na memória.\nClique em 'Executar Comparação' para processar contra o banco.", 
                 font=("Arial", 13, "bold"), 
                 text_color="#ffffff"
             ).pack(expand=True)
