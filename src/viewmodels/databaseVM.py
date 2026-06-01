@@ -29,7 +29,36 @@ class DatabaseVM:
         )
         if caminho:
             self.caminho_mca = caminho
-            self.dados_espectro_atual = parse_mca(caminho)
+            dados = parse_mca(caminho)
+            
+            # 🌟 CALIBRAÇÃO BASEADA PURAMENTE EM DADOS (SEM FORÇAR NOMES)
+            if dados and isinstance(dados, dict):
+                pontos_calib = dados.get("calibration", [])
+                channels = dados.get("channels", [])
+                tamanho_vetor = len(channels) if len(channels) > 0 else 2048
+                
+                # 1. Se o arquivo possui calibração nativa, extrai os coeficientes reais
+                if len(pontos_calib) >= 2:
+                    import numpy as np
+                    ch_elements = [p[0] for p in pontos_calib]
+                    en_elements = [p[1] for p in pontos_calib]
+                    m, b = np.polyfit(ch_elements, en_elements, 1)
+                    dados["a"] = float(m)
+                    dados["b"] = float(b)
+                    dados["c"] = 0.0
+                else:
+                    # 2. Caso contrário, aplica o padrão geral do laboratório (ex: 40 keV) de forma limpa
+                    dados["a"] = 40.0 / tamanho_vetor
+                    dados["b"] = 0.0
+                    dados["c"] = 0.0
+                
+                # Injeta o vetor do Eixo X convertido matematicamente para consistência visual
+                import numpy as np
+                eixo_canais = np.arange(tamanho_vetor)
+                dados["canais"] = (dados["c"] * (eixo_canais ** 2)) + (dados["a"] * eixo_canais) + dados["b"]
+                dados["calibrado"] = True
+                    
+            self.dados_espectro_atual = dados
             return os.path.basename(caminho)
         return ""
 
@@ -41,10 +70,9 @@ class DatabaseVM:
 
 # 🌟 ALTERE PARA (com "c"):
     def executar_salvamento(self, nome_tinta: str, canal_corte: int = 20, threshold_pct: float = 0.02):
-        """Valida as entradas, monta o Model 'Tinta' e solicita a gravação."""
+        """Valida as entradas, busca os coeficientes calculados na origem e salva a Tinta."""
         if self.dados_espectro_atual is None:
             return False, "Abra um arquivo de espectro antes de tentar salvar!"
-        # ... o resto do código do método continua exatamente igual ...
             
         nome_limpo = nome_tinta.strip()
         if not nome_limpo:
@@ -55,10 +83,15 @@ class DatabaseVM:
         live_time = header.get("LIVE_TIME")
         data_aquisicao = header.get("START_TIME")
         
-        # 🌟 NOVO: Extrai apenas o nome do ficheiro (ex: "tintapreta.mca") do caminho completo
+        # 🌟 CORREÇÃO CRUCIAL: Captura direto do cache da VM (onde o selecionar_mca injetou a física correta)
+        coef_a = float(self.dados_espectro_atual.get("a", 1.0))
+        coef_b = float(self.dados_espectro_atual.get("b", 0.0))
+        coef_c = float(self.dados_espectro_atual.get("c", 0.0))
+        
+        # Extrai apenas o nome do ficheiro do caminho completo
         nome_arquivo_mca = os.path.basename(self.caminho_mca) if self.caminho_mca else "Desconhecido"
         
-        # 🌟 MODIFICADO: Instancia o objeto do Model com todos os novos parâmetros
+        # Instancia o objeto do Model com a calibração real garantida
         nova_tinta = Tinta(
             nome=nome_limpo, 
             channels=channels, 
@@ -66,7 +99,10 @@ class DatabaseVM:
             data_aquisicao=data_aquisicao,
             arquivo_origem=nome_arquivo_mca,
             canal_corte=canal_corte,
-            threshold_utilizado=threshold_pct
+            threshold_utilizado=threshold_pct,
+            coef_a=coef_a,  
+            coef_b=coef_b,  
+            coef_c=coef_c   
         )
         
         # Executa a ação através do Model

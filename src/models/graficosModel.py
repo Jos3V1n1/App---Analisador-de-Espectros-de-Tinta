@@ -96,12 +96,28 @@ def gerar_figura_espectro(parsed_data, titulo_grafico):
     """Gera e estiliza o gráfico do Matplotlib retornando o objeto Figure."""
     ch = parsed_data.get("channels")
     
-    # 🌟 NOVO: Verifica se o eixo X já veio calculado e calibrado (visto na ComparacaoView/MainView)
+    # 🌟 CORREÇÃO CRUCIAL: Verifica as três formas possíveis de calibração do eixo X
     if "canais" in parsed_data and parsed_data.get("calibrado") == True:
+        # Se o eixo X já veio pré-calculado em keV (ex: vindo da ComparacaoView)
         eixo_x = parsed_data.get("canais")
         label_x = "Energia (keV)"
+        
+    elif "a" in parsed_data:
+        # Se os coeficientes foram injetados pelas VMs, reconstrói o eixo X dinamicamente aqui
+        coef_a = float(parsed_data.get("a", 1.0))
+        coef_b = float(parsed_data.get("b", 0.0))
+        coef_c = float(parsed_data.get("c", 0.0))
+        
+        eixo_canais = np.arange(ch.size)
+        if coef_c != 0.0:
+            eixo_x = (coef_c * (eixo_canais ** 2)) + (coef_a * eixo_canais) + coef_b
+        else:
+            eixo_x = (coef_a * eixo_canais) + coef_b
+            
+        label_x = "Energia (keV)" if (coef_a != 1.0 or coef_b != 0.0) else "Canal (Sem Calibração)"
+        
     else:
-        # Fallback para arquivos novos abertos diretamente do arquivo local
+        # Fallback para arquivos sem nenhuma parametrização (usa blocos internos do .mca se houver)
         calib = parsed_data.get("calibration", [])
         eixo_x = calcular_eixo_energia(ch.size, calib)
         label_x = "Energia (keV)" if len(calib) >= 2 else "Canal (Sem Calibração)"
@@ -110,10 +126,8 @@ def gerar_figura_espectro(parsed_data, titulo_grafico):
     fig, ax = plt.subplots(figsize=(10, 4), facecolor='#1e1e1e')
     ax.set_facecolor('#1e1e1e')
     
-    # 1. Desenha a linha do gráfico
+    # Desenha a linha e a área do gráfico
     ax.plot(eixo_x, ch, color='white', linewidth=1.5)
-    
-    # 2. Desenha a área preenchida abaixo do espectro
     ax.fill_between(eixo_x, ch, color='red', alpha=0.3)
     
     ax.set_title(titulo_grafico, fontdict={'fontsize': 12, 'fontweight': 'bold'})

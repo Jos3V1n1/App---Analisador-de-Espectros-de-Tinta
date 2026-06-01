@@ -21,11 +21,40 @@ class GraficosVM:
         """Dispara a janela de busca por arquivo e faz o parse através do Model."""
         caminho = filedialog.askopenfilename(
             title="Selecione o arquivo de Espectro",
-            filetypes=[("Arquivos de Espectro", "*.mca *.spe"), ("Todos os arquivos", "*.*")]
+            filetypes=[("Arquivos de Espectro", "*.mca")]
         )
         if caminho:
             self.caminho_mca = caminho
-            self.dados_espectro_atual = parse_mca(caminho)
+            dados = parse_mca(caminho)
+            
+            # 🌟 CALIBRAÇÃO BASEADA PURAMENTE EM DADOS (SEM FORÇAR NOMES)
+            if dados and isinstance(dados, dict):
+                pontos_calib = dados.get("calibration", [])
+                channels = dados.get("channels", [])
+                tamanho_vetor = len(channels) if len(channels) > 0 else 2048
+                
+                # 1. Se o arquivo possui calibração nativa, extrai os coeficientes reais
+                if len(pontos_calib) >= 2:
+                    import numpy as np
+                    ch_elements = [p[0] for p in pontos_calib]
+                    en_elements = [p[1] for p in pontos_calib]
+                    m, b = np.polyfit(ch_elements, en_elements, 1)
+                    dados["a"] = float(m)
+                    dados["b"] = float(b)
+                    dados["c"] = 0.0
+                else:
+                    # 2. Caso contrário, aplica o padrão geral do laboratório (ex: 40 keV) de forma limpa
+                    dados["a"] = 40.0 / tamanho_vetor
+                    dados["b"] = 0.0
+                    dados["c"] = 0.0
+                
+                # Injeta o vetor do Eixo X convertido matematicamente para consistência visual
+                import numpy as np
+                eixo_canais = np.arange(tamanho_vetor)
+                dados["canais"] = (dados["c"] * (eixo_canais ** 2)) + (dados["a"] * eixo_canais) + dados["b"]
+                dados["calibrado"] = True
+            
+            self.dados_espectro_atual = dados
             return os.path.basename(caminho)
         return ""
 
